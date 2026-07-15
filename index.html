@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>灵犀运势 · AI 每日指引</title>
+<style>
+:root{--bg:#0f0a1a;--card:#1a1030;--gold:#d4a843;--gold-light:#f0d68a;--purple:#7c5cbf;--purple-light:#a78bfa;--text:#e8e0f0;--text-dim:#9888b0;--bubble-user:#2a1f45;--bubble-ai:#1a1030;--border:#2a1f45}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.stars{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.star{position:absolute;background:white;border-radius:50%;animation:twinkle var(--d) ease-in-out infinite;animation-delay:var(--dl);opacity:0}
+@keyframes twinkle{0%,100%{opacity:.2}50%{opacity:.8}}
+.header{position:relative;z-index:2;background:linear-gradient(180deg,rgba(124,92,191,.15) 0%,transparent 100%);padding:14px 20px;text-align:center;border-bottom:1px solid var(--border)}
+.header h1{font-size:19px;font-weight:600;background:linear-gradient(135deg,var(--gold-light),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header .sub{font-size:11px;color:var(--text-dim);margin-top:3px}
+.profile{position:relative;z-index:2;display:flex;align-items:center;gap:8px;padding:6px 16px;background:var(--card);border-bottom:1px solid var(--border);font-size:11px;color:var(--text-dim);flex-wrap:wrap}
+.profile .tag{padding:2px 8px;border-radius:10px;background:rgba(124,92,191,.2);color:var(--purple-light)}
+.profile .tag.set{background:rgba(212,168,67,.15);color:var(--gold)}
+.chat-wrap{position:relative;z-index:2;flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.msg{display:flex;flex-direction:column;max-width:88%;animation:fadeIn .3s ease}
+.msg.user{align-self:flex-end}
+.msg.ai{align-self:flex-start}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.msg .bubble{padding:10px 14px;border-radius:14px;font-size:13px;line-height:1.65}
+.msg.user .bubble{background:var(--purple);color:#fff;border-bottom-right-radius:3px}
+.msg.ai .bubble{background:var(--bubble-ai);color:var(--text);border:1px solid var(--border);border-bottom-left-radius:3px}
+.msg.ai .bubble .section{margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.msg.ai .bubble .section:first-child{margin-top:0;padding-top:0;border-top:none}
+.msg.ai .bubble .emoji-title{font-size:14px;font-weight:600;color:var(--gold-light);margin-bottom:5px}
+.msg.ai .bubble .action-tip{display:inline-block;margin-top:5px;padding:3px 8px;background:rgba(212,168,67,.12);border-radius:16px;font-size:11px;color:var(--gold)}
+.msg.ai .disclaimer{font-size:10px;color:var(--text-dim);font-style:italic;margin-bottom:8px}
+.msg .time{font-size:10px;color:var(--text-dim);margin-top:3px;padding:0 3px}
+.chips{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 6px}
+.chip{padding:6px 12px;border-radius:16px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12px;cursor:pointer;transition:all .2s;white-space:nowrap;user-select:none}
+.chip:hover{border-color:var(--purple-light);background:rgba(124,92,191,.15)}
+.chip:active{background:var(--purple);color:#fff}
+.input-wrap{position:relative;z-index:2;display:flex;gap:6px;padding:10px 12px;background:var(--card);border-top:1px solid var(--border)}
+.input-wrap input{flex:1;padding:10px 14px;border-radius:20px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;outline:none;transition:border .2s}
+.input-wrap input:focus{border-color:var(--purple-light)}
+.input-wrap button{padding:10px 18px;border-radius:20px;border:none;background:linear-gradient(135deg,var(--purple),var(--purple-light));color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .2s;user-select:none}
+.input-wrap button:active{opacity:.8}
+.chat-wrap::-webkit-scrollbar{width:3px}
+.chat-wrap::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<div class="header">
+  <h1>灵犀运势 · AI 每日指引</h1>
+  <div class="sub">融合星座 · 黄历干支 · 积极心理学</div>
+</div>
+
+<div class="profile" id="profile">
+  <span>👤</span>
+  <span class="tag" id="tag-zodiac">星座未设</span>
+  <span class="tag" id="tag-concern">综合运势</span>
+  <span class="tag" id="tag-ganzhi">今日干支</span>
+</div>
+
+<div class="chips" id="chips">
+  <div class="chip" data-q="今日运势怎么样？">🔮 今日综合运势</div>
+  <div class="chip" data-q="今天事业运如何？">💼 事业运</div>
+  <div class="chip" data-q="帮我看看爱情运">💕 爱情运</div>
+  <div class="chip" data-q="今天财运怎么样？">💰 财运</div>
+  <div class="chip" data-q="今天宜忌是什么？">📅 今日宜忌</div>
+</div>
+
+<div class="chat-wrap" id="chat"></div>
+
+<div class="input-wrap">
+  <input type="text" id="userInput" placeholder="告诉我你的星座或出生月日～" />
+  <button type="button" id="sendBtn">发送</button>
+</div>
+
+<script>
+(function(){
+'use strict';
+try{
+
+// ==================== STARS ====================
+var sc = document.getElementById('stars');
+for(var i=0;i<50;i++){
+  var s=document.createElement('div');
+  s.className='star';
+  s.style.cssText='left:'+Math.random()*100+'%;top:'+Math.random()*100+'%;width:'+(1+Math.random()*2)+'px;height:'+(1+Math.random()*2)+'px;--d:'+(2+Math.random()*4)+'s;--dl:'+(Math.random()*4)+'s';
+  sc.appendChild(s);
+}
+
+// ==================== DATA ====================
+var ZODIAC=[
+  {n:'白羊座',e:'火象·火星',m:3,d:21,t:'勇敢直率，行动力超群。想到就做，天生开拓者。事业适合主动出击，爱情热情直接，财运需防冲动消费。'},
+  {n:'金牛座',e:'土象·金星',m:4,d:20,t:'稳重务实，享受美好生活。最可靠的伙伴。事业适合长期项目，爱情看重安全感，财运擅长积累。'},
+  {n:'双子座',e:'风象·水星',m:5,d:21,t:'思维敏捷，好奇心旺盛。沟通能力极强。事业适合创意沟通，爱情有趣灵动，财运与人脉相关。'},
+  {n:'巨蟹座',e:'水象·月亮',m:6,d:22,t:'情感细腻，重视家庭。直觉敏锐。事业适合同理心领域，爱情渴望安全感，财运与家庭相关。'},
+  {n:'狮子座',e:'火象·太阳',m:7,d:23,t:'自信慷慨，天生发光体。创造力强。事业适合领导角色，爱情热情浪漫，消费有面子倾向。'},
+  {n:'处女座',e:'土象·水星',m:8,d:23,t:'思维缜密，追求极致。最靠谱的品质把控者。事业适合精细工作，爱情认真不轻易开始，财运精打细算。'},
+  {n:'天秤座',e:'风象·金星',m:9,d:23,t:'追求平衡和谐，社交魅力出众。事业适合协作审美类工作，爱情浪漫重仪式，财运社交支出较多。'},
+  {n:'天蝎座',e:'水象·冥王星',m:10,d:24,t:'目光深邃，洞察力最强。全力以赴达成目标。事业适合深度研究，爱情渴望灵魂联结，财运直觉敏锐。'},
+  {n:'射手座',e:'火象·木星',m:11,d:23,t:'乐观自由，天生探险家。永远保持好奇心。事业适合宏观视野，爱情追求精神共鸣，花钱大方。'},
+  {n:'摩羯座',e:'土象·土星',m:12,d:22,t:'自律坚韧，一步一个脚印。最具耐力责任心。事业长期成就可期，爱情看重责任长远，财运稳健积累。'},
+  {n:'水瓶座',e:'风象·天王星',m:1,d:20,t:'独立创新，思想先锋。重视自由和独立思考。事业适合科技创新，爱情需要精神理解，对金钱理性。'},
+  {n:'双鱼座',e:'水象·海王星',m:2,d:19,t:'灵性创造力，共情极强。在艺术领域天赋异禀。事业适合创意领域，爱情浪漫是母语，财务不太计较。'}
+];
+
+var GAN=['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+var ZHI=['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+
+// 60 days 宜忌
+var GZ=[['祭祀 祈福 入学 订婚 会友 出行','开市 动土 嫁娶 安葬 伐木'],['收纳 整理 祭祀 修葺 订婚','开业 远行 诉讼 搬家'],['出行 开业 签约 上任 会友 裁衣','动土 安床 祭祀'],['祭祀 订婚 纳采 出行 交易','动土 搬家 开业'],['祭祀 祈福 求嗣 订婚 修造','开仓 出财 旅行'],['祭祀 裁衣 订婚 纳采 会友','动土 搬家 开业 远行'],['出行 上任 会友 订婚 交易','动土 修造 安床'],['祭祀 修葺 收纳 会友 订婚','开业 动土 远行'],['出行 交易 上任 会友 订婚','动土 安葬 祭祀'],['祭祀 订婚 纳采 纳财 会友','动土 开业 远行'],['祭祀 祈福 出行 订婚 纳采','动土 开市 搬家 栽种'],['出行 会友 订婚 纳采 交易','动土 开业 安葬'],['祭祀 订婚 会友 入学 祈福','开市 动土 远行 搬家'],['收纳 整理 修葺 订婚 祭祀','开业 远行 动土'],['出行 开业 上任 交易 订婚','动土 安床'],['祭祀 订婚 纳采 裁衣 会友','动土 搬家 开业 出行'],['祭祀 祈福 出行 交易 上任','动土 安葬 搬家'],['订婚 纳采 交易 会友 裁衣','动土 开业 远行'],['出行 交易 上任 会友 订婚','动土 修造 安葬'],['祭祀 修葺 收纳 订婚 会友','开业 动土 远行 搬家'],['出行 交易 上任 入学 订婚','动土 安葬 伐木'],['祭祀 订婚 纳采 裁衣 会友','动土 开业 远行 开市'],['出行 上任 订婚 交易 祈福','动土 搬家 安葬'],['祭祀 订婚 入学 会友 交易','动土 开业 出行'],['祭祀 祈福 订婚 会友 纳财','开市 动土 远行 搬家'],['收纳 整理 祭祀 修葺 订婚','开业 远行 诉讼'],['出行 开业 上任 交易 会友','动土 安床 祭祀'],['祭祀 订婚 纳采 裁衣 交易','动土 搬家 开业 出行'],['出行 交易 上任 祭祀 祈福','动土 安葬 开业'],['订婚 纳采 会友 裁衣 入学','动土 开业 远行'],['出行 上任 开业 交易 订婚','动土 安床 修造'],['祭祀 修葺 收纳 订婚 会友','开业 动土 远行'],['出行 交易 上任 会友 订婚','动土 安葬'],['祭祀 订婚 纳采 裁衣 交易','动土 开业 远行 搬家'],['祭祀 祈福 出行 上任 订婚','动土 开市 搬家 栽种'],['出行 会友 订婚 纳采 交易','动土 开业 安葬'],['祭祀 订婚 入学 会友 祈福','开市 动土 远行'],['收纳 整理 修葺 订婚 祭祀','开业 远行 动土 诉讼'],['出行 开业 上任 交易 祈福','动土 安床'],['祭祀 订婚 纳采 裁衣 会友','动土 搬家 开业'],['出行 交易 上任 祭祀 祈福','动土 安葬 搬家'],['订婚 纳采 交易 会友 入学','动土 开业 远行'],['出行 上任 开业 交易 订婚','动土 安床 修造 伐木'],['祭祀 修葺 收纳 订婚 祈福','开业 动土 远行 诉讼'],['出行 交易 上任 会友 纳财','动土 安葬'],['祭祀 订婚 纳采 裁衣 会友','动土 开业 远行'],['出行 上任 祭祀 祈福 订婚','动土 搬家 开市'],['祭祀 订婚 入学 会友 交易','动土 开业 出行'],['祭祀 祈福 订婚 入学 会友','开市 动土 远行 搬家'],['收纳 整理 修葺 祭祀 订婚','开业 远行 诉讼 动土'],['出行 开业 上任 交易 祈福 订婚','动土 安床 伐木'],['祭祀 订婚 纳采 裁衣 交易 会友','动土 搬家 开业'],['出行 交易 上任 祭祀 祈福','动土 安葬 搬家'],['订婚 纳采 会友 裁衣 入学 开业','动土 安葬'],['出行 上任 开业 交易 订婚','动土 安床 修造'],['祭祀 修葺 收纳 订婚 祈福','开业 动土 远行 诉讼'],['出行 交易 上任 会友 纳财','动土 安葬 伐木'],['祭祀 订婚 纳采 裁衣 会友 交易','动土 开业 远行'],['出行 上任 祭祀 祈福 订婚','动土 搬家 开市 栽种'],['出行 会友 订婚 纳采 交易 入学','动土 开业 安葬']];
+
+// Energy hints
+var GZE=['甲木逢子水，生机萌发。适合播种新计划、学习、建立关系。','乙木扎根丑土，稳扎稳打。适合整理内务、梳理流程。','丙火得寅木长生，能量充沛。行动之日，适合开展新计划。','丁火柔中带刚，卯木生之。适合精细化工作，品质优先。','戊土坐辰库，稳重厚实。适合财务规划，不宜仓促出手。','己土得巳火生扶，温和有度。适合社交和人际往来。','庚金逢午火锻炼，锋芒毕露。适合展示专业能力。','辛金坐未土，精雕细琢。适合打磨细节，自我复盘。','壬水得申金长生，流动通畅。适合商务沟通和新知识。','癸水逢酉金，内敛沉静。适合反思规划，不宜开拓新战场。','甲木坐戌土火库，稳中有升。适合巩固已有成果。','乙木得亥水滋养，柔韧有力。柔软胜刚强的一天。','丙火被子水所克，能量需谨慎。适合内省和学习。','丁火坐丑土，温和踏实。适合日常事务和积压任务。','戊土得寅木疏理，能量畅通。适合启动新项目和洽谈。','己土坐卯木，宜静不宜动。适合深入交流、精细工作。','庚金得辰土生扶，气势渐强。适合展现领导力。','辛金逢巳火炼金，精益求精。适合学习新工具新方法。','壬水逢午火，水火既济。适合协调意见、处理团队事务。','癸水坐未土，安静蓄力。适合放慢节奏，内部整理。','甲木坐申金，刚中有制。适合沟通谈判、签署文件。','乙木逢酉金，柔中见刚。适合审美和创意类工作。','丙火坐戌库，热情不失稳重。适合发起倡议、组织活动。','丁火得亥水暗合，外静内明。适合深度阅读和研究。','戊土被子水润泽，稳健中有灵动。适合财务规划。','己土坐丑土，双土叠加。扎根之日，适合夯实基础。','庚金得寅木，刚劲有力。行动力超强，适合推进重要项目。','辛金坐卯木，精细且有审美。适合设计和温柔表达感情。','壬水坐辰库，大江大河之势。适合宏观战略规划。','癸水逢巳火，以柔化刚。柔和沟通比强硬推进更有效。','甲木逢午火，如火如荼。适合大胆展示、公开演讲。','乙木坐未土，温润平和。适合收尾整理和家庭时光。','丙火得申金，明快有力。适合商务出行和签约谈判。','丁火逢酉金，内在光芒。专注品质，做小而美的事。','戊土坐戌库，沉稳有魄力。适合决策和规划。','己土得亥水润泽，灵活务实。适合协调沟通、团队协作。','庚金坐子水，锐气内收。适合学习研究，提升认知。','辛金坐丑土，精耕细作。适合日常维护和细节优化。','壬水得寅木，流通生发。适合开启新项目和拓展人脉。','癸水坐卯木，柔情似水。适合情感交流和艺术创作。','甲木坐辰土，生机勃勃。适合探索新机会、拓展业务。','乙木逢巳火，温和向上。适合学习和社交分享。','丙火坐午火，双火叠加，能量峰值。适合重大发布展示。','丁火坐未土，温和收束。适合回顾总结，为下阶段蓄力。','戊土坐申金，稳重带灵活。适合商务活动和财务安排。','己土逢酉金，内在丰盛。适合精致社交和自我形象。','庚金坐戌库，藏锋蓄势。低调推进重要事项，扎实每一步。','辛金得亥水，清透雅致。适合创造性思考和艺术表达。','壬水坐子水，水势浩大。适合潜心学习和内在探索。','癸水坐丑土，沉淀蓄力。适合断舍离，清理不需要的。','甲木坐寅木，木气旺盛。开启新篇章的绝佳时机。','乙木坐卯木，柔美舒展。适合创作和表达美好事物。','丙火坐辰土，温暖稳健。适合团队合作和公众事务。','丁火逢巳火，双火相映。适合社交展示，人际关系温暖。','戊土逢午火，活力充沛。适合推进重要事务，判断力敏锐。','己土坐未土，敦厚平和。适合基础工作和内部事务。','庚金坐申金，金气纯粹。最适合商务活动谈判签约。','辛金坐酉金，精金美玉。精致日，适合关注细节品质。','壬水坐戌库，收放有度。适合总结规划，准备新循环。','癸水坐亥水，水归大海。六十甲子之末，反思感恩。'];
+
+var TIPS={general:['今天给自己泡一杯喜欢的茶，用五分钟什么都不想。','写下今天发生的三件让你感到温暖的小事。','做三次深呼吸，每次呼气时想象把疲惫吐出体外。','今天不要和别人比较，只关注自己的节奏。','如果今天不想做任何事，就心安理得地休息。','今天试着用「我选择」代替「我必须」来描述要做的事。'],career:['列出今天最重要的三件事，完成后就放过自己。','如果有一个任务一直在拖延，今天就只做它的第一步。','回忆一个你过去成功解决的难题——你比想象中更有能力。','整理电脑桌面，清爽的环境带来清爽的思路。','今天学一个新知识点，哪怕只用五分钟。'],love:['给在意的人发一句暖心的问候，不需要理由。','今天在和别人说话时练习「先听完，再回应」。','赞美一个人具体的优点——不是笼统的夸，而是具体的欣赏。','给好久没联系的朋友发一条简短问候。'],wealth:['打开记账软件看一眼本周支出，不评判，只是觉察。','买非必需品前放进购物车，明天再看是否还想买。','取消一个不再使用的付费订阅。','想想最近买的最值和最不值的东西，摸清真正需求。']};
+
+var MOTTOS=['你今天迈出的每一步，都在靠近更好的自己。','温柔对待自己，世界也会温柔对待你。','每一天都是一个新的开始。','生活不在于等待风暴过去，而在于学会在雨中跳舞。','你比你想象的更坚强，也比你认为的更温柔。','照顾好自己，就是对世界最大的贡献。','做自己的光，不需要太亮，足够温暖就好。'];
+
+// ==================== STATE ====================
+var state={zodiac:null,concern:'综合',ganzhi:null};
+
+// ==================== CORE FUNCTIONS ====================
+function getZodiac(m,d){
+  for(var i=ZODIAC.length-1;i>=0;i--){
+    var z=ZODIAC[i];
+    if(z.m===12){if((m===12&&d>=22)||(m===1&&d<=19))return z;}
+    else{if((m===z.m&&d>=z.d)||(m===z.m+1&&d<ZODIAC[(i+1)%12].d))return z;}
+  }
+  return ZODIAC[11];
+}
+
+function getGanZhi(ds){
+  var ref=new Date(2000,0,1);
+  var days=Math.floor((new Date(ds)-ref)/86400000);
+  var idx=(54+days)%60;if(idx<0)idx+=60;
+  return {gz:GAN[idx%10]+ZHI[idx%12],ix:idx};
+}
+
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function esc(s){return s.replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// Init ganzhi
+var td=new Date();
+var tds=td.getFullYear()+'-'+(td.getMonth()+1+'').padStart(2,'0')+'-'+(td.getDate()+'').padStart(2,'0');
+state.ganzhi=getGanZhi(tds);
+
+// ==================== DOM REFS ====================
+var chat=document.getElementById('chat');
+var inp=document.getElementById('userInput');
+var tagZ=document.getElementById('tag-zodiac');
+var tagC=document.getElementById('tag-concern');
+var tagG=document.getElementById('tag-ganzhi');
+
+tagG.textContent='📅 '+state.ganzhi.gz+'日';
+tagG.classList.add('set');
+
+// ==================== CHAT RENDER ====================
+function scrollBot(){chat.scrollTop=chat.scrollHeight;}
+
+function addBubble(role,html){
+  var d=document.createElement('div');
+  d.className='msg '+role;
+  d.innerHTML='<div class="bubble">'+html+'</div>';
+  chat.appendChild(d);
+  scrollBot();
+}
+
+// ==================== GENERATE ====================
+function genFortune(sign,concern,gz){
+  var gzd=GZ[gz.ix], gze=GZE[gz.ix];
+  var el=sign.e.charAt(0), nm=sign.n, tr=sign.t.split('。')[0];
+  var yiM={祭祀:'静心反思',祈福:'许下心愿',入学:'学习新知',订婚:'确定关系',会友:'约朋友聊聊',出行:'出门走走',交易:'敲定合作',上任:'接手新任务',裁衣:'关注形象',纳采:'表达心意',纳财:'整理账目',修葺:'优化修补',收纳:'清理物品',开业:'启动新计划',开市:'发布产品',嫁娶:'定终身',签约:'签合同',求嗣:'规划未来',修造:'改善升级'};
+  var jiM={开市:'大额投资暂缓',动土:'大项目暂缓启动',远行:'出行多做准备',开业:'多调研再出手',诉讼:'避免争执',搬家:'不宜大动干戈',出财:'控制大额支出',旅行:'留意安全',栽种:'暂不宜播种新计划',伐木:'避免破坏性决策'};
+  var yi=gzd[0].split(' ').filter(Boolean).slice(0,4).map(function(y){return yiM[y]||y;}).filter(Boolean);
+  var ji=gzd[1].split(' ').filter(Boolean).slice(0,3).map(function(j){return jiM[j]||j;}).filter(Boolean);
+  var tp=function(k){return pick(TIPS[k]||TIPS.general);};
+
+  // 五行能量 → 事业/爱情/财运建议
+  var careerMap={火:'主动出击，大胆表达你的想法。今天适合争取主导权。',土:'稳扎稳打，把手中事情做到极致。你的踏实会被人看到。',风:'思维敏捷，适合写作、沟通、商务洽谈类工作。',水:'直觉敏锐，适合深度分析和战略思考。把手头问题研究透。'};
+  var loveMap={火:'热情直白是你的魅力，今天适合表达心意。单身的你在运动场合容易遇到缘分。',土:'稳定和安全感是你在感情中的核心需求。今天适合一起规划未来。',风:'有趣的交流比浪漫晚餐更能打动人心。今天多和对方聊聊你的想法。',水:'你的情感细腻度今天很高，适合深度交流。给在意的人一点温柔的关注。'};
+  var wealthMap={火:'控制冲动消费，大额支出前冷静24小时。今天适合审视开支。',土:'保持稳健策略，积少成多是王道。适合做储蓄计划。',风:'信息就是财富，多和人交流获取灵感。避免碎片化支出。',水:'相信直觉但要结合理性分析。今天适合检查订阅服务。'};
+
+  var careerTip=careerMap[el]||careerMap['土'];
+  var loveTip=loveMap[el]||loveMap['水'];
+  var wealthTip=wealthMap[el]||wealthMap['土'];
+
+  var area='';
+  if(concern==='综合'){
+    area='<div class="section"><div class="emoji-title">💼 事业能量</div>'+careerTip+'<div class="action-tip">💡 '+tp('career')+'</div></div><div class="section"><div class="emoji-title">💕 爱情能量</div>'+loveTip+'<div class="action-tip">💡 '+tp('love')+'</div></div><div class="section"><div class="emoji-title">💰 财运能量</div>'+wealthTip+'<div class="action-tip">💡 '+tp('wealth')+'</div></div>';
+  }else if(concern==='事业'){
+    area='<div class="section"><div class="emoji-title">💼 事业运势</div>'+nm+'今日'+el+'能量充沛。'+careerTip+'<div class="action-tip">💡 '+tp('career')+'</div></div>';
+  }else if(concern==='爱情'){
+    area='<div class="section"><div class="emoji-title">💕 爱情运势</div>'+loveTip+'<div class="action-tip">💡 '+tp('love')+'</div></div>';
+  }else if(concern==='财富'){
+    area='<div class="section"><div class="emoji-title">💰 财运运势</div>'+wealthTip+'<div class="action-tip">💡 '+tp('wealth')+'</div></div>';
+  }
+
+  return '<div class="disclaimer">✨ 小运温馨提示：以下内容由AI自动生成，仅供娱乐参考，生活的画笔始终在你手中。</div><div class="section"><div class="emoji-title">🌟 【当前星座：'+nm+'】今日主题</div>'+gze+'</div><div class="section"><div class="emoji-title">📅 今日宜忌 · '+gz.gz+'日</div>✅ 宜：'+yi.join('、')+'<br>❌ 忌：'+ji.join('、')+'<div class="action-tip">💡 传统宜忌转为现代行动：今天适合聚焦你能改变的事，大动作暂缓，小事精进。</div></div>'+area+'<div class="section"><div class="emoji-title">🌈 小运的暖心建议</div>'+tr+pick([' 今天适合把注意力放在自己能掌控的事情上。',' 能量引导你关注内在。',' 适合充电的日子，不需要跑太快，但要跑对方向。'])+'<div class="action-tip">💡 '+tp('general')+'</div></div><div class="section">🌙 「'+pick(MOTTOS)+'」</div>';
+}
+
+function genYijin(gz){
+  var gzd=GZ[gz.ix];
+  var yiM={祭祀:'静心反思回顾目标',祈福:'许下心愿正向期待',入学:'学习新知识报门课',订婚:'做出承诺确定关系',会友:'约朋友喝咖啡聊聊近况',出行:'出门走走换个环境',交易:'敲定合作细节签协议',上任:'接手新任务展示能力',裁衣:'关注外在形象换新造型',纳采:'表达心意送份礼物',纳财:'整理账目做财务规划',修葺:'优化流程修补漏洞',收纳:'清理物品断舍离',开业:'启动新计划开张营业'};
+  var jiM={开市:'大额投资暂缓',动土:'暂缓全新大项目启动',远行:'出行多做准备检查',开业:'新项目多做调研再出手',诉讼:'避免争执以和为贵',搬家:'暂不宜大动干戈',出财:'控制大额支出',旅行:'出行留意安全',栽种:'暂不宜播种新计划'};
+  var yi=gzd[0].split(' ').filter(Boolean).slice(0,4).map(function(y){return yiM[y]||y;}).filter(Boolean);
+  var ji=gzd[1].split(' ').filter(Boolean).slice(0,3).map(function(j){return jiM[j]||j;}).filter(Boolean);
+  return '<div class="disclaimer">✨ 小运温馨提示：以下内容由AI自动生成，仅供娱乐参考。</div><div class="section"><div class="emoji-title">📅 今日宜忌 · '+gz.gz+'日</div>'+GZE[gz.ix]+'</div><div class="section"><strong>宜：</strong>'+(yi.join('；')||'做好日常事务，保持平常心')+'<br><strong>忌：</strong>'+(ji.join('；')||'暂无特别禁忌，保持理性判断')+'</div><div class="section"><div class="emoji-title">🌈 小运提醒</div>传统宜忌只是参考，真正的好运来自你对生活的认真和用心。今天适合放慢节奏，把每一件小事做好。</div><div class="section">🌙「'+pick(MOTTOS)+'」</div>';
+}
+
+// ==================== INTENT ====================
+function detectIntent(t){
+  if(/事业|工作|职场|升职|跳槽|面试/.test(t))return'career';
+  if(/爱情|感情|恋爱|单身|桃花|约会|表白/.test(t))return'love';
+  if(/财运|赚钱|理财|投资|消费|省钱/.test(t))return'wealth';
+  if(/宜忌|忌|宜/.test(t)&&!/事业|爱情|财运|综合/.test(t))return'yj';
+  return'today';
+}
+
+function extractZodiac(t){
+  for(var i=0;i<ZODIAC.length;i++){if(t.indexOf(ZODIAC[i].n)>=0)return ZODIAC[i];}
+  var m=t.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+  if(m)return getZodiac(parseInt(m[1]),parseInt(m[2]));
+  m=t.match(/(\d{1,2})[\.\-\/](\d{1,2})/);
+  if(m)return getZodiac(parseInt(m[1]),parseInt(m[2]));
+  return null;
+}
+
+function extractConcern(t){
+  if(/事业|工作|职场|升职|跳槽|面试|汇报/.test(t))return'事业';
+  if(/爱情|感情|恋爱|单身|桃花|约会|表白|伴侣/.test(t))return'爱情';
+  if(/财运|赚钱|理财|投资|消费|省钱|储蓄/.test(t))return'财富';
+  if(/综合|全部|整体|各方面/.test(t))return'综合';
+  return null;
+}
+
+// ==================== MAIN ====================
+function handleInput(t){
+  t=t.trim();if(!t)return;
+  addBubble('user',esc(t));
+  inp.value='';
+
+  // extract
+  var z=extractZodiac(t);
+  if(!state.zodiac&&!z){
+    addBubble('ai','先告诉我你的<strong>星座</strong>吧～<br>比如「白羊座」「金牛座」……');
+    return;
+  }
+  if(z){
+    state.zodiac=z;tagZ.textContent='⭐ '+z.n;tagZ.classList.add('set');
+    addBubble('ai','好的！已识别你为 <strong>'+z.n+'</strong>（'+z.e+'）<br>你想了解哪方面运势？<br>试试下方快捷按钮 👇');
+    return;
+  }
+
+  // Already have zodiac, detect intent
+  var c2=extractConcern(t);
+  if(c2){state.concern=c2;tagC.textContent=(c2==='综合'?'🌐 ':'')+c2;tagC.classList.add('set');}
+  var intent=detectIntent(t);
+  var concernMap={career:'事业',love:'爱情',wealth:'财富'};
+  if(concernMap[intent]){state.concern=concernMap[intent];tagC.textContent=concernMap[intent];tagC.classList.add('set');}
+
+  if(intent==='yj'){addBubble('ai',genYijin(state.ganzhi));}
+  else{addBubble('ai',genFortune(state.zodiac,state.concern,state.ganzhi));}
+}
+
+// ==================== BIND EVENTS ====================
+document.getElementById('sendBtn').addEventListener('click',function(){handleInput(inp.value);});
+inp.addEventListener('keydown',function(e){if(e.key==='Enter')handleInput(inp.value);});
+document.getElementById('chips').addEventListener('click',function(e){
+  var c=e.target.closest('.chip');
+  if(c&&c.dataset.q)handleInput(c.dataset.q);
+});
+
+// ==================== WELCOME ====================
+addBubble('ai','<div class="emoji-title">✨ 嗨，我是小运～</div>融合<strong>星座能量</strong>、<strong>传统黄历</strong>与<strong>积极心理学</strong>，为你提供今日运势指引。<br><br>你可以这样问我：<br>🔮 「白羊座今天的运势怎么样？」<br>📅 「今天宜忌是什么？」<br>💼 「摩羯座最近事业运如何？」<br><br>先告诉我你的星座吧～<br>（或者告诉我出生月日，我帮你算 ⭐）');
+
+// ==================== FINAL FALLBACK ====================
+console.log('✅ 灵犀运势 Bot 加载完成！状态:', state.ganzhi?state.ganzhi.gz:'no ganzhi', '| 星座:', state.zodiac||'未设');
+
+}catch(e){
+  console.error('❌ Bot初始化错误:', e.message, e.stack);
+  var chat=document.getElementById('chat');
+  if(chat)chat.innerHTML='<div style="color:#e05575;padding:20px;">加载出错: '+esc(e.message)+'<br>请刷新页面重试</div>';
+}
+})();
+</script>
+</body>
+</html>
